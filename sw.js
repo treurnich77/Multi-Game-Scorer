@@ -1,8 +1,8 @@
-const CACHE_NAME = "multi-game-scorer-v59";
+const CACHE_NAME = "multi-game-scorer-v60";
 const ASSETS = [
   "./",
   "./index.html",
-  "./styles.css?v=21",
+  "./styles.css?v=22",
   "./mvp.css?v=1",
   "./mobile-fix.css?v=3",
   "./polish.css?v=1",
@@ -14,7 +14,7 @@ const ASSETS = [
   "./five-dice-v47.css?v=1",
   "./five-dice-v48.css?v=2",
   "./boot-home.js?v=1",
-  "./app.js?v=26",
+  "./app.js?v=27",
   "./post-mvp.js?v=1",
   "./setup-fix.js?v=1",
   "./polish-pack.js?v=2",
@@ -27,9 +27,11 @@ const ASSETS = [
   "./five-dice-v47.js?v=1",
   "./five-dice-v48.js?v=4",
   "./dice-cleanup.js?v=3",
-  "./games/index.js?v=23",
+  "./games/index.js?v=24",
+  "./games/index.js?v=22",
   "./games/shared.js?v=12",
-  "./games/fiveHundred.js?v=14",
+  "./games/shared.js",
+  "./games/fiveHundred.js?v=15",
   "./games/spades.js?v=12",
   "./games/hearts.js?v=12",
   "./games/canasta.js?v=14",

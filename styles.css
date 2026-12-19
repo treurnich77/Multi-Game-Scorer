@@ -1174,3 +1174,55 @@ fieldset.field {
     grid-template-columns: repeat(3, 1fr);
   }
 }
+
+.five-contract, .winner.five-result {
+  display: grid;
+  gap: 8px;
+  padding: 18px 14px;
+  border: 2px solid #e8bd64;
+  border-radius: 16px;
+  background: linear-gradient(145deg, #115739, #072f24);
+  text-align: center;
+  color: #fff;
+  overflow-wrap: anywhere;
+}
+.five-contract { margin-bottom: 16px; }
+.five-caption {
+  font-size: .83rem;
+  letter-spacing: .1em;
+  font-weight: 850;
+  text-transform: uppercase;
+  color: #ffe19e;
+}
+.five-contract strong { font-size: 1.28rem; }
+.five-contract b, .winner.five-result strong {
+  font-size: clamp(1.65rem, 7vw, 2.5rem);
+  font-weight: 900;
+  line-height: 1.15;
+  color: #ffe19e;
+}
+.five-entry .primary { flex: 1 0 100%; }
+.five-entry .secondary { flex: 1; }
+.five-entry .chip, .five-entry label, .five-entry .mini-pill { overflow-wrap: anywhere; }
+.winner.five-result { grid-template-columns: minmax(0,1fr); gap: 12px; }
+.winner.five-result strong { margin-top: 10px; color: white; }
+.five-result .five-caption { font-size: 1.1rem; }
+.five-result .primary { background: #ffe19e; color: #073a2a; }
+.five-final { display: grid; gap: 6px; }
+.five-final div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  background: #ffffff18;
+  border-radius: 10px;
+  padding: 8px 12px;
+  text-align: left;
+}
+.five-final b { font-size: 1.5rem; }
+.game-finished .managed-dealer-panel, .game-finished .game-tools-panel { display: none; }
+.five-entry .suits { display: grid; grid-template-columns: repeat(5, minmax(0,1fr)); gap: 5px; }
+.five-entry .suit { width: 100%; padding: 0; }
+.five-entry .field { min-width: 0; }
+.five-entry .grid.two:has(.suits) { grid-template-columns: 1fr; }
+.five-entry .primary:disabled { opacity: .5; }

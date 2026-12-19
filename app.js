@@ -1,4 +1,4 @@
-import { gameOrder, games } from "./games/index.js?v=23";
+import { gameOrder, games } from "./games/index.js?v=24";
 import { clone, escapeHtml, signed } from "./games/shared.js?v=12";
 
 const STORAGE_KEY = "multiGameScorer:v6";
@@ -588,22 +588,23 @@ function gameScreen() {
   const g = gameState();
   const gameDef = activeGame();
   const win = gameDef.winner(g);
+  const result = win && gameDef.renderResult?.(g, win);
   return `
-    <main class="shell game-shell">
+    <main class="shell game-shell${result ? " game-finished" : ""}">
       ${appHeader({ compact: true })}
       <section class="game-toolbar">
         <button class="secondary" data-action="home">← Home</button>
         <div><span class="eyebrow">Current game</span><strong>${escapeHtml(gameDef.fullName || gameDef.label)}</strong></div>
         <button class="secondary" data-action="new-match">New</button>
       </section>
-      ${scoreCards()}
-      ${win ? `
+      ${result || scoreCards()}
+      ${win && !result ? `
         <section class="winner winner-result">
           <div><span class="winner-kicker">Match complete</span><strong>${escapeHtml(win)}</strong><span>Final score ${g.scores.join(" – ")}</span></div>
           <button class="secondary" data-action="new-match">Play Again</button>
         </section>
       ` : ""}
-      ${activePanel()}
+      ${result && state.screen === "score" ? "" : activePanel()}
       ${tabs()}
     </main>
   `;
@@ -661,9 +662,11 @@ function resetAll() {
 
 function submitHand() {
   const patch = activeGame().submit(gameState());
+  if (!patch) return;
   updateGame(patch, false);
   ensureCurrentMatchSaved();
   render();
+  app.querySelector(".game-finished .winner-result")?.focus();
 }
 
 function addPlayerFromInput() {
@@ -809,6 +812,7 @@ app.addEventListener("click", (event) => {
 
   const patch = activeGame().handleClick ? activeGame().handleClick(gameState(), button) : null;
   if (patch) updateGame(patch);
+  if (action === "500-lock") app.querySelector(".five-contract")?.focus();
 });
 
 window.addEventListener("mgs:player-colour-change", (event) => {

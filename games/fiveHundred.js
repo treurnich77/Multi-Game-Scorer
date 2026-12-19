@@ -1,4 +1,4 @@
-import { actionButtons, clone, escapeHtml, numberOptions, signed } from "./shared.js";
+import { clone, escapeHtml, numberOptions, signed } from "./shared.js";
 
 const SUITS = [
   { key: "S", label: "♠", name: "Spades", red: false },
@@ -30,6 +30,10 @@ function describe(m) {
   return `${m.bid} ${suit ? suit.label : m.suit}`;
 }
 
+function validTricks(value) {
+  return Number.isInteger(value) && value >= 0 && value <= 10;
+}
+
 export const fiveHundred = {
   key: "fiveHundred",
   label: "500",
@@ -49,14 +53,29 @@ export const fiveHundred = {
         contractType: "normal",
         suit: "S",
         bid: 6,
-        tricks: 6,
-        touched: false
+        tricks: null,
+        locked: false
       }
     };
   },
 
-  scoreCardMeta() {
-    return [];
+  scoreCardMeta(g, index) {
+    return g.mode.locked && g.mode.contractTeam === index ? ["Winning bid"] : [];
+  },
+
+  renderResult(g, win) {
+    return `
+      <section class="winner winner-result five-result" tabindex="-1">
+        <div role="status">
+          <span class="five-caption">🏆 Game over</span>
+          <strong>${escapeHtml(win)}!</strong>
+        </div>
+        <div class="five-final">
+          ${g.teams.map((team, i) => `<div><span>${escapeHtml(team)}</span><b>${g.scores[i]}</b></div>`).join("")}
+        </div>
+        <button class="primary" data-action="new-match">Play Again</button>
+        <button class="secondary" data-action="undo" ${g.history.length ? "" : "disabled"}>Undo last hand</button>
+      </section>`;
   },
 
   winner(g) {
@@ -73,12 +92,44 @@ export const fiveHundred = {
 
   renderEntry(g) {
     const m = g.mode;
-    const defendingTeam = m.contractTeam === 0 ? 1 : 0;
-    const contractPreview = score(m.contractType, m.suit, Number(m.bid), Number(m.tricks));
-    const defenderPreview = Math.max(0, 10 - Number(m.tricks)) * 10;
+    const controls = `
+      <button class="secondary" data-action="undo" ${g.history.length ? "" : "disabled"}>Undo</button>
+      <button class="secondary" data-action="redo" ${g.undone.length ? "" : "disabled"}>Redo</button>`;
+    if (m.locked) {
+      const team = escapeHtml(g.teams[m.contractTeam]);
+      const suit = SUITS.find(item => item.key === m.suit);
+      const bid = m.contractType === "normal"
+        ? `${m.bid} ${suit.key === "NT" ? "" : suit.label} ${suit.name}`
+        : describe(m);
+      const ready = validTricks(m.tricks);
+      return `
+        <section class="panel five-entry">
+          <div class="five-contract" role="status" tabindex="-1">
+            <span class="five-caption">Winning bid · Locked in</span>
+            <strong>${team}</strong>
+            <b>${bid}</b>
+          </div>
+          <div class="field">
+            <label for="tricks">Tricks won by ${team}</label>
+            <select id="tricks" data-action="500-tricks">
+              <option value="" disabled ${ready ? "" : "selected"}>Select tricks</option>
+              ${numberOptions(10, ready ? m.tricks : -1)}
+            </select>
+          </div>
+          ${ready ? `<div class="grid two" aria-live="polite">
+            <div class="mini-pill">${team}: ${signed(score(m.contractType, m.suit, m.bid, m.tricks))}</div>
+            <div class="mini-pill">${escapeHtml(g.teams[1 - m.contractTeam])}: ${signed((10 - m.tricks) * 10)}</div>
+          </div>` : ""}
+          <div class="actions">
+            <button class="primary" data-action="submit" ${ready ? "" : "disabled"}>Submit Hand</button>
+            <button class="secondary" data-action="500-edit">Edit Bid</button>
+            ${controls}
+          </div>
+        </section>`;
+    }
     return `
-      <section class="panel">
-        <h2>500 Hand Entry</h2>
+      <section class="panel five-entry">
+        <h2>Who won the bid?</h2>
         <div class="grid">
           <fieldset class="field">
             <legend>Contract</legend>
@@ -89,7 +140,7 @@ export const fiveHundred = {
             </div>
           </fieldset>
           <fieldset class="field">
-            <legend>Contract Team</legend>
+            <legend>Bidding team</legend>
             <div class="segmented">
               <button class="chip ${m.contractTeam === 0 ? "active" : ""}" data-action="500-team" data-team="0">${escapeHtml(g.teams[0])}</button>
               <button class="chip ${m.contractTeam === 1 ? "active" : ""}" data-action="500-team" data-team="1">${escapeHtml(g.teams[1])}</button>
@@ -110,16 +161,11 @@ export const fiveHundred = {
               </div>
             </fieldset>
           </div>
-          <div class="field">
-            <label for="tricks">Tricks Won by Contract Team</label>
-            <select id="tricks" data-action="500-tricks">${numberOptions(10, m.tricks)}</select>
-          </div>
-          <div class="grid two ${m.touched ? "" : "hidden"}">
-            <div class="mini-pill">${escapeHtml(g.teams[m.contractTeam])}: ${signed(contractPreview)}</div>
-            <div class="mini-pill">${escapeHtml(g.teams[defendingTeam])}: +${defenderPreview}</div>
-          </div>
         </div>
-        ${actionButtons(g)}
+        <div class="actions">
+          <button class="primary" data-action="500-lock">Submit Bid</button>
+          ${controls}
+        </div>
       </section>
     `;
   },
@@ -172,31 +218,41 @@ export const fiveHundred = {
 
   handleChange(g, el) {
     const m = g.mode;
-    if (el.dataset.action === "500-bid") return { mode: { ...m, bid: Number(el.value), tricks: Math.max(Number(el.value), Number(m.tricks)), touched: true } };
-    if (el.dataset.action === "500-tricks") return { mode: { ...m, tricks: Number(el.value), touched: true } };
+    if (this.winner(g)) return null;
+    if (!m.locked && el.dataset.action === "500-bid") return { mode: { ...m, bid: Number(el.value) } };
+    if (m.locked && el.dataset.action === "500-tricks" && el.value !== "" && validTricks(Number(el.value))) {
+      return { mode: { ...m, tricks: Number(el.value) } };
+    }
     return null;
   },
 
   handleClick(g, button) {
     const m = g.mode;
-    if (button.dataset.action === "500-type") {
-      const contractType = button.dataset.type;
-      return { mode: { ...m, contractType, tricks: contractType === "normal" ? Math.max(Number(m.bid), Number(m.tricks)) : 0, touched: true } };
+    const { action, team, type, suit } = button.dataset;
+    if (this.winner(g)) return null;
+    if (m.locked) {
+      return action === "500-edit" ? { mode: { ...m, locked: false, tricks: null } } : null;
     }
-    if (button.dataset.action === "500-team") return { mode: { ...m, contractTeam: Number(button.dataset.team), touched: true } };
-    if (button.dataset.action === "500-suit") return { mode: { ...m, suit: button.dataset.suit, touched: true } };
+    if (action === "500-lock") return { mode: { ...m, locked: true, tricks: null }, undone: [] };
+    if (action === "500-type") return { mode: { ...m, contractType: type } };
+    if (action === "500-team") return { mode: { ...m, contractTeam: Number(team) } };
+    if (action === "500-suit") return { mode: { ...m, suit } };
     return null;
   },
 
   submit(g) {
     const m = g.mode;
+    if (!m.locked || !validTricks(m.tricks) || this.winner(g)) return null;
     const contractPoints = score(m.contractType, m.suit, Number(m.bid), Number(m.tricks));
     const defendingTeam = m.contractTeam === 0 ? 1 : 0;
     const defenderPoints = Math.max(0, 10 - Number(m.tricks)) * 10;
     const scores = g.scores.slice();
     scores[m.contractTeam] += contractPoints;
     scores[defendingTeam] += defenderPoints;
+    const next = { scores, dealer: (g.dealer + 1) % 4, mode: { ...m, locked: false, tricks: null } };
     const hand = {
+      gameBefore: { scores: g.scores, dealer: g.dealer, mode: clone(m) },
+      gameAfter: next,
       summary: `${describe(m)} by ${g.teams[m.contractTeam]}`,
       detail: `${m.tricks} tricks won`,
       deltas: [m.contractTeam === 0 ? contractPoints : defenderPoints, m.contractTeam === 1 ? contractPoints : defenderPoints],
@@ -205,9 +261,7 @@ export const fiveHundred = {
       modeBefore: clone(m)
     };
     return {
-      scores,
-      dealer: (g.dealer + 1) % 4,
-      mode: { ...m, tricks: m.contractType === "normal" ? Number(m.bid) : 0, touched: false },
+      ...next,
       history: [hand, ...g.history].slice(0, 100),
       undone: []
     };
