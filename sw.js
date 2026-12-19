@@ -1,4 +1,4 @@
-const CACHE_NAME = "multi-game-scorer-v58";
+const CACHE_NAME = "multi-game-scorer-v59";
 const ASSETS = [
   "./",
   "./index.html",
@@ -21,7 +21,7 @@ const ASSETS = [
   "./player-colour-labels.js?v=4",
   "./settings-label.js?v=2",
   "./favourites.js?v=2",
-  "./dealer-tracker.js?v=1",
+  "./dealer-tracker.js?v=2",
   "./general-setup.js?v=2",
   "./game-night-hub.js?v=3",
   "./five-dice-v47.js?v=1",

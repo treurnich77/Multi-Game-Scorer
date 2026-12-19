@@ -270,7 +270,8 @@ function dealerInfo(state) {
     .sort((a, b) => a.handCount - b.handCount);
 
   const anchor = anchors[anchors.length - 1] || { handCount: 0, playerId: seats[0] };
-  const anchorIndex = Math.max(0, seats.indexOf(anchor.playerId));
+  const rotation = Array.isArray(anchor.seatPlayerIds) ? anchor.seatPlayerIds : seats;
+  const anchorIndex = Math.max(0, rotation.indexOf(anchor.playerId));
   const steps = Math.max(0, handCount - anchor.handCount);
   const currentIndex = (anchorIndex + steps) % seats.length;
   const nextIndex = (currentIndex + 1) % seats.length;
@@ -280,9 +281,10 @@ function dealerInfo(state) {
     matchId: active.id,
     handCount,
     seats,
-    currentPlayerId: seats[currentIndex],
-    currentName: names.get(seats[currentIndex]) || "Unknown player",
-    nextName: names.get(seats[nextIndex]) || "Unknown player",
+    currentPlayerId: rotation[currentIndex],
+    currentName: names.get(rotation[currentIndex]) || "Unknown player",
+    nextName: names.get(rotation[nextIndex]) || "Unknown player",
+    rotation,
     seatNames: seats.map((id) => names.get(id) || "Unknown player")
   };
 }
@@ -319,7 +321,7 @@ function renderDealerPanel(state) {
           >${escapeText(info.seatNames[index])}</button>
         `).join("")}
       </div>
-      <small>This correction applies from this hand forward. Undoing past it restores the earlier dealer sequence.</small>
+      <small>For two partnerships, correcting the next dealer learns the clockwise seating when possible. Undoing past a correction restores the earlier sequence.</small>
     </div>
   `;
 
@@ -345,7 +347,22 @@ function setCurrentDealer(playerId) {
   const anchors = (Array.isArray(config.anchors) ? config.anchors : [])
     .filter((anchor) => Number.isInteger(anchor?.handCount) && anchor.handCount < info.handCount);
 
-  anchors.push({ handCount: info.handCount, playerId });
+  let rotation = info.rotation.slice();
+  const sides = state.activeMatches?.[state.gameKey]?.sidePlayerIds;
+  // In a four-player partnership, the previous dealer and their partner
+  // occupy opposite seats. A correction to the other opponent fixes the direction.
+  if (info.handCount > 0 && rotation.length === 4 && sides?.length === 2
+      && sides.every((side) => side.length === 2)) {
+    const previousIndex = (rotation.indexOf(info.currentPlayerId) + 3) % 4;
+    const previous = rotation[previousIndex];
+    const previousSide = sides.find((side) => side.includes(previous));
+    const correctedSide = sides.find((side) => side.includes(playerId));
+    if (previousSide && correctedSide && previousSide !== correctedSide) {
+      rotation = [previous, playerId, previousSide.find((id) => id !== previous),
+        correctedSide.find((id) => id !== playerId)];
+    }
+  }
+  anchors.push({ handCount: info.handCount, playerId, seatPlayerIds: rotation });
   dealerState.matches[info.matchId] = { ...config, anchors };
   writeDealerState(dealerState);
   renderDealerPanel(state);
