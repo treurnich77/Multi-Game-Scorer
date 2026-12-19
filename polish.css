@@ -96,24 +96,6 @@ html[data-palette="contrast"] .primary {
   flex: 1;
 }
 
-/* New-match extras. */
-.setup-fun-tools {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  gap: 9px;
-  align-items: center;
-  margin-top: 12px;
-  padding: 10px;
-  border: 1px dashed var(--line);
-  border-radius: 11px;
-  color: var(--muted);
-  font-size: .78rem;
-}
-
-.setup-fun-tools button {
-  white-space: nowrap;
-}
-
 /* In-game tools. */
 .game-toolbar {
   grid-template-columns: auto minmax(0, 1fr) auto auto;
@@ -369,12 +351,51 @@ html.game-focus .score {
     grid-column: 1 / -1;
     min-height: 38px;
   }
-
-  .setup-fun-tools {
-    grid-template-columns: 1fr;
-  }
-
-  .setup-fun-tools button {
-    width: 100%;
-  }
 }
+
+/* Partnership setup */
+.team-picker, .partner-picker, #team-results {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+.team-picker { margin: 12px 0; overflow-wrap: anywhere; }
+.team-picker:has(#team-pairings:empty) #team-pairings { display: none; }
+.group-header, .player-picks {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
+}
+.group-header { justify-content: space-between; }
+.group-browser summary {
+  cursor: pointer;
+  font-weight: 700;
+  padding: 11px 0;
+  color: var(--good);
+}
+.group-browser .field { margin-bottom: 10px; }
+#team-results { max-height: 42svh; overflow-y: auto; }
+.group-card, .team-preview {
+  display: grid;
+  grid-template-columns: minmax(0,1fr) auto minmax(0,1fr);
+  align-items: center;
+  gap: 8px;
+  text-align: center;
+  font-weight: 750;
+  color: var(--ink);
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 10px;
+  min-height: 48px;
+}
+.group-card small, .team-preview small { color: var(--muted); }
+.group-card:hover, .group-card:focus-visible { border-color: var(--good); }
+.team-picker .secondary { max-width: 100%; padding: 6px 11px; white-space: normal; }
+.team-picker .secondary[aria-pressed="true"] {
+  background: #0f5132;
+  color: white;
+  border: 2px solid var(--gold);
+}
+.team-preview { border-color: var(--good); }

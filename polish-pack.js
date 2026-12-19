@@ -20,7 +20,6 @@ const COLOUR_OPTIONS = [
   { key: "gold", label: "Gold" }
 ];
 const COLOURS = COLOUR_OPTIONS.map((colour) => colour.key);
-const PARTNERSHIP_GAMES = new Set(["fiveHundred", "spades", "canasta", "euchre"]);
 const PALETTES = [
   { key: "classic", label: "Classic Felt" },
   { key: "midnight", label: "Midnight" },
@@ -263,41 +262,6 @@ function addTeamColourStrips(force = false) {
   });
 }
 
-function setupNames() {
-  return [...document.querySelectorAll('.setup-panel input[data-action="setup-name"]')];
-}
-
-function addSetupTools() {
-  const state = readCore();
-  const panel = document.querySelector(".setup-panel");
-  if (!state || state.screen !== "setup" || !PARTNERSHIP_GAMES.has(state.gameKey) || !panel || panel.querySelector(".setup-fun-tools")) return;
-
-  const inputs = setupNames();
-  if (inputs.length !== 4) return;
-
-  const tools = document.createElement("div");
-  tools.className = "setup-fun-tools";
-  tools.innerHTML = `<button type="button" class="secondary shuffle-teams">⇄ Shuffle teams</button><span>Enter four names, then mix the partnerships.</span>`;
-  tools.querySelector("button").addEventListener("click", () => {
-    const names = inputs.map((input) => input.value.trim());
-    if (names.some((name) => !name)) {
-      showToast("Enter all four names first.");
-      return;
-    }
-    for (let i = names.length - 1; i > 0; i -= 1) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [names[i], names[j]] = [names[j], names[i]];
-    }
-    inputs.forEach((input, index) => {
-      input.value = names[index];
-      input.dispatchEvent(new Event("input", { bubbles: true }));
-    });
-    showToast("Teams shuffled.");
-  });
-
-  panel.querySelector(".setup-meta")?.before(tools);
-}
-
 function participants(state = readCore()) {
   if (!state) return [];
   const active = state.activeMatches?.[state.gameKey];
@@ -506,7 +470,6 @@ function refresh() {
   applyFocus();
   addPlayerColourControls();
   addTeamColourStrips();
-  addSetupTools();
   addGameTools();
   addResultPolish();
   addSettings();

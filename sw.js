@@ -1,11 +1,11 @@
-const CACHE_NAME = "multi-game-scorer-v60";
+const CACHE_NAME = "multi-game-scorer-v61";
 const ASSETS = [
   "./",
   "./index.html",
   "./styles.css?v=22",
   "./mvp.css?v=1",
   "./mobile-fix.css?v=3",
-  "./polish.css?v=1",
+  "./polish.css?v=2",
   "./player-colours.css?v=4",
   "./favourites.css?v=3",
   "./dealer-tracker.css?v=1",
@@ -14,10 +14,11 @@ const ASSETS = [
   "./five-dice-v47.css?v=1",
   "./five-dice-v48.css?v=2",
   "./boot-home.js?v=1",
-  "./app.js?v=27",
+  "./app.js?v=28",
+  "./team-memory.js?v=1",
   "./post-mvp.js?v=1",
   "./setup-fix.js?v=1",
-  "./polish-pack.js?v=2",
+  "./polish-pack.js?v=3",
   "./player-colour-labels.js?v=4",
   "./settings-label.js?v=2",
   "./favourites.js?v=2",

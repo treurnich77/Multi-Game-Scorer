@@ -1,3 +1,4 @@
+import { changeTeams, pairingChoices, rememberGroups, teamChoices, teamPicker } from "./team-memory.js?v=1";
 import { gameOrder, games } from "./games/index.js?v=24";
 import { clone, escapeHtml, signed } from "./games/shared.js?v=12";
 
@@ -16,6 +17,7 @@ const initialState = {
   players: [],
   matches: [],
   activeMatches: {},
+  teamGroups: [],
   setup: null,
   notice: ""
 };
@@ -259,7 +261,7 @@ function openSetup(gameKey = state.gameKey) {
 function setupScreen() {
   const setup = state.setup || setupForGame(state.gameKey);
   const gameDef = games[setup.gameKey];
-  const existingNames = state.players.map((player) => player.name);
+  const existingNames = setup.memberCount === 2 ? [] : state.players.map((player) => player.name);
   return `
     <main class="shell">
       ${appHeader({ compact: true })}
@@ -267,7 +269,8 @@ function setupScreen() {
         <button class="back-link" data-action="home">← Home</button>
         <span class="eyebrow">New match</span>
         <h2>${escapeHtml(gameDef.fullName || gameDef.label)}</h2>
-        <p class="panel-intro">Choose who is playing. Existing names are remembered; new names become player profiles automatically.</p>
+        ${setup.memberCount === 2 ? teamPicker(state) :
+          '<p class="panel-intro">Choose who is playing. New names are saved automatically.</p>'}
         ${setup.error ? `<div class="form-error">${escapeHtml(setup.error)}</div>` : ""}
         <datalist id="saved-player-names">${existingNames.map((name) => `<option value="${escapeHtml(name)}"></option>`).join("")}</datalist>
         <div class="setup-sides">
@@ -277,7 +280,7 @@ function setupScreen() {
               ${members.map((name, memberIndex) => `
                 <div class="field">
                   <label for="setup-${sideIndex}-${memberIndex}">${setup.memberCount > 1 ? `Player ${memberIndex + 1}` : "Name"}</label>
-                  <input id="setup-${sideIndex}-${memberIndex}" list="saved-player-names" autocomplete="off" data-action="setup-name" data-side="${sideIndex}" data-member="${memberIndex}" value="${escapeHtml(name)}" placeholder="Enter name" />
+                  <input id="setup-${sideIndex}-${memberIndex}" ${setup.memberCount === 2 ? "" : 'list="saved-player-names"'} autocomplete="off" data-action="setup-name" data-side="${sideIndex}" data-member="${memberIndex}" value="${escapeHtml(name)}" placeholder="Enter name" />
                 </div>
               `).join("")}
             </section>
@@ -336,9 +339,13 @@ function startMatch() {
     }
   };
 
+  const teamGroups = setup.memberCount === 2
+    ? rememberGroups({ ...state, players }, activeMatches[setup.gameKey])
+    : state.teamGroups;
   state = {
     ...state,
     players,
+    teamGroups,
     games: { ...state.games, [setup.gameKey]: fresh },
     activeMatches,
     gameKey: setup.gameKey,
@@ -742,11 +749,20 @@ function render() {
 app.addEventListener("input", (event) => {
   const el = event.target;
   const action = el.dataset.action;
+  if (action === "find-group") {
+    document.getElementById("team-results").innerHTML = teamChoices(state, el.value);
+    return;
+  }
   if (action === "setup-name") {
     const setup = clone(state.setup);
     setup.names[Number(el.dataset.side)][Number(el.dataset.member)] = el.value;
     setup.error = "";
     state.setup = setup;
+    if (setup.memberCount === 2) {
+      document.getElementById("team-pairings").innerHTML = pairingChoices(setup.names);
+      const results = document.getElementById("team-results");
+      if (results) results.innerHTML = teamChoices(state, app.querySelector('[data-action="find-group"]').value);
+    }
     saveState();
     return;
   }
@@ -796,6 +812,25 @@ app.addEventListener("click", (event) => {
   if (action === "data") return setState({ screen: "data", setup: null, notice: "" });
   if (action === "choose-game") return openSetup(button.dataset.game);
   if (action === "resume-game") return setState({ gameKey: button.dataset.game, screen: "score", setup: null, notice: "" });
+  if (state.screen === "setup" && state.setup?.memberCount === 2) {
+    if (action === "more-groups") {
+      const query = app.querySelector('[data-action="find-group"]').value;
+      document.getElementById("team-results").innerHTML = teamChoices(state, query, Number(button.dataset.limit));
+      return;
+    }
+    const names = changeTeams(state, button.dataset);
+    if (names) {
+      setState({ setup: { ...state.setup, names, error: "" } });
+      if (action === "new-teams") {
+        const browser = app.querySelector(".group-browser");
+        if (browser) browser.open = false;
+        document.getElementById("setup-0-0").focus();
+      } else if (names.flat().every(name => name.trim())) {
+        app.querySelector('[data-action="partner"][aria-pressed="true"]')?.focus();
+      }
+      return;
+    }
+  }
   if (action === "start-match") return startMatch();
   if (action === "new-match") return openSetup(state.gameKey);
   if (action === "add-player") return addPlayerFromInput();
