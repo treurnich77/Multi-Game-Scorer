@@ -1,4 +1,4 @@
-import { gameOrder, games } from "./games/index.js?v=22";
+import { gameOrder, games } from "./games/index.js?v=23";
 import { clone, escapeHtml, signed } from "./games/shared.js?v=12";
 
 const STORAGE_KEY = "multiGameScorer:v6";
@@ -65,6 +65,13 @@ function loadState() {
       notice: ""
     };
 
+    // Reopen the current 500 match if an older version archived it prematurely.
+    const active500 = migrated.activeMatches.fiveHundred;
+    if (active500?.saved && !games.fiveHundred.winner(migrated.games.fiveHundred)) {
+      migrated.matches = migrated.matches.filter((match) => match.id !== (active500.matchId || active500.id));
+      migrated.activeMatches.fiveHundred = { ...active500, saved: false, matchId: null };
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(migrated));
+    }
     if (legacy) migrated.screen = "home";
     return migrated;
   } catch {

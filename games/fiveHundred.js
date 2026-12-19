@@ -65,10 +65,10 @@ export const fiveHundred = {
       return `${g.teams[losingIndex === 0 ? 1 : 0]} wins`;
     }
 
-    const top = Math.max(...g.scores);
-    if (top < g.target) return "";
-    const leaders = g.teams.filter((_, index) => g.scores[index] === top);
-    return leaders.length === 1 ? `${leaders[0]} wins` : "Tie game";
+    const hand = g.history?.[0];
+    const team = hand?.modeBefore?.contractTeam;
+    if ((team !== 0 && team !== 1) || !(hand.deltas?.[team] > 0) || !(g.scores[team] >= g.target)) return "";
+    return `${g.teams[team]} wins`;
   },
 
   renderEntry(g) {
@@ -165,7 +165,7 @@ export const fiveHundred = {
         <h3>Play</h3>
         <p>The high bidder takes the kitty, discards back to ten cards, and leads. Players follow suit if able. Trump cards beat non-trumps, and the highest legal card wins the trick.</p>
         <h3>Scoring</h3>
-        <p>If the bidding team makes the contract, it scores the table value. If it fails, it loses that value. The defending team scores 10 points per trick taken. First team to 500 wins; a team that reaches -500 loses immediately.</p>
+        <p>If the bidding team makes the contract, it scores the table value. If it fails, it loses that value. The defending team scores 10 points per trick taken. A team wins when it successfully makes its own contract and finishes that hand with at least 500 points. Defensive tricks alone cannot win the game, even above 500. A team that reaches -500 loses immediately.</p>
       </section>
     `;
   },
