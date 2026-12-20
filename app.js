@@ -1,5 +1,5 @@
 import { changeTeams, pairingChoices, rememberGroups, teamChoices, teamPicker } from "./team-memory.js?v=1";
-import { gameOrder, games } from "./games/index.js?v=24";
+import { gameOrder, games } from "./games/index.js?v=25";
 import { clone, escapeHtml, signed } from "./games/shared.js?v=12";
 
 const STORAGE_KEY = "multiGameScorer:v6";
@@ -848,6 +848,7 @@ app.addEventListener("click", (event) => {
   const patch = activeGame().handleClick ? activeGame().handleClick(gameState(), button) : null;
   if (patch) updateGame(patch);
   if (action === "500-lock") app.querySelector(".five-contract")?.focus();
+  if (action === "500-tricks") app.querySelector('.five-tricks [aria-pressed="true"]')?.focus({ preventScroll: true });
 });
 
 window.addEventListener("mgs:player-colour-change", (event) => {

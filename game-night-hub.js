@@ -1,4 +1,4 @@
-import { gameOrder, games } from "./games/index.js?v=22";
+import { gameOrder, games } from "./games/index.js?v=25";
 
 const CORE_KEY = "multiGameScorer:v6";
 const DICE_KEY = "multiGameScorer:fiveDice:v1";

@@ -1226,3 +1226,48 @@ fieldset.field {
 .five-entry .field { min-width: 0; }
 .five-entry .grid.two:has(.suits) { grid-template-columns: 1fr; }
 .five-entry .primary:disabled { opacity: .5; }
+
+.five-contract .five-bid {
+  display: inline-flex;
+  justify-self: center;
+  align-items: center;
+  gap: .25em;
+  padding: .18em .55em;
+  border-radius: 10px;
+  background: #fffdf7;
+  color: #104732;
+}
+.five-bid span { font-size: 1.4em; line-height: 1; }
+.five-bid[data-suit="H"], .five-bid[data-suit="D"] { color: #b51229; }
+.five-bid[data-suit="S"], .five-bid[data-suit="C"] { color: #101419; }
+.five-tricks {
+  display: grid;
+  gap: 8px;
+  margin: 14px auto;
+  max-width: 480px;
+}
+.five-tricks h2 { margin: 0 0 4px; text-align: center; overflow-wrap: anywhere; }
+.five-tricks > div {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: clamp(4px, 1.5vw, 8px);
+}
+.five-tricks button {
+  min-width: 0;
+  min-height: 50px;
+  padding: 0;
+  border-radius: 12px;
+  border: 2px solid var(--line);
+  background: var(--panel-2);
+  color: var(--ink);
+  font-size: 1.35rem;
+  font-weight: 800;
+  touch-action: manipulation;
+}
+.five-tricks button[aria-pressed="true"] {
+  color: white;
+  background: #095538;
+  border-color: #e8bd64;
+  box-shadow: inset 0 0 0 2px #095538, inset 0 0 0 3px white;
+}

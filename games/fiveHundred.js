@@ -99,22 +99,26 @@ export const fiveHundred = {
       const team = escapeHtml(g.teams[m.contractTeam]);
       const suit = SUITS.find(item => item.key === m.suit);
       const bid = m.contractType === "normal"
-        ? `${m.bid} ${suit.key === "NT" ? "" : suit.label} ${suit.name}`
-        : describe(m);
+        ? `<b class="five-bid" data-suit="${suit.key}">${m.bid}
+            ${suit.key === "NT" ? "" : `<span aria-hidden="true">${suit.label}︎</span>`}
+            ${suit.name}</b>`
+        : `<b class="five-bid">${describe(m)}</b>`;
+      const trickRow = (start, count) => Array.from({ length: count }, (_, i) => {
+        const n = start + i;
+        return `<button type="button" data-action="500-tricks" value="${n}" aria-pressed="${m.tricks === n}">${n}</button>`;
+      }).join("");
       const ready = validTricks(m.tricks);
       return `
         <section class="panel five-entry">
           <div class="five-contract" role="status" tabindex="-1">
             <span class="five-caption">Winning bid · Locked in</span>
             <strong>${team}</strong>
-            <b>${bid}</b>
+            ${bid}
           </div>
-          <div class="field">
-            <label for="tricks">Tricks won by ${team}</label>
-            <select id="tricks" data-action="500-tricks">
-              <option value="" disabled ${ready ? "" : "selected"}>Select tricks</option>
-              ${numberOptions(10, ready ? m.tricks : -1)}
-            </select>
+          <div class="five-tricks" role="group" aria-labelledby="tricks-title">
+            <h2 id="tricks-title">Tricks won by ${team}</h2>
+            <div>${trickRow(0, 6)}</div>
+            <div>${trickRow(6, 5)}</div>
           </div>
           ${ready ? `<div class="grid two" aria-live="polite">
             <div class="mini-pill">${team}: ${signed(score(m.contractType, m.suit, m.bid, m.tricks))}</div>
@@ -220,9 +224,6 @@ export const fiveHundred = {
     const m = g.mode;
     if (this.winner(g)) return null;
     if (!m.locked && el.dataset.action === "500-bid") return { mode: { ...m, bid: Number(el.value) } };
-    if (m.locked && el.dataset.action === "500-tricks" && el.value !== "" && validTricks(Number(el.value))) {
-      return { mode: { ...m, tricks: Number(el.value) } };
-    }
     return null;
   },
 
@@ -231,6 +232,9 @@ export const fiveHundred = {
     const { action, team, type, suit } = button.dataset;
     if (this.winner(g)) return null;
     if (m.locked) {
+      if (action === "500-tricks" && button.value !== "" && validTricks(Number(button.value))) {
+        return { mode: { ...m, tricks: Number(button.value) } };
+      }
       return action === "500-edit" ? { mode: { ...m, locked: false, tricks: null } } : null;
     }
     if (action === "500-lock") return { mode: { ...m, locked: true, tricks: null }, undone: [] };
