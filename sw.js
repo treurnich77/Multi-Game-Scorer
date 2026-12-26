@@ -1,8 +1,8 @@
-const CACHE_NAME = "multi-game-scorer-v64";
+const CACHE_NAME = "multi-game-scorer-v65";
 const ASSETS = [
   "./",
   "./index.html",
-  "./styles.css?v=25",
+  "./styles.css?v=26",
   "./mvp.css?v=1",
   "./mobile-fix.css?v=3",
   "./polish.css?v=2",

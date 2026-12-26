@@ -34,8 +34,8 @@
 }
 
 /* The table sits behind the panels, independent of the accent palette. */
-:root { --table: #39bd7b; }
-[data-theme="dark"] { --table: #58b6b5; }
+:root { --table: #a4e8bf; }
+[data-theme="dark"] { --table: #9ededa; }
 body {
   margin: 0;
   min-width: 320px;
