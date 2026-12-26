@@ -23,6 +23,31 @@ function score(contractType, suit, bid, tricks) {
   return tricks >= bid ? value : -value;
 }
 
+function renegePoints(m, offender) {
+  const value = Math.abs(score(m.contractType, m.suit, m.bid, 0));
+  return offender === m.contractTeam ? [-value, 100] : [value, 0];
+}
+
+function renegeDialog(g) {
+  const m = g.mode;
+  const bidder = escapeHtml(g.teams[m.contractTeam]);
+  const defender = escapeHtml(g.teams[1 - m.contractTeam]);
+  return `<dialog id="renege" aria-labelledby="renege-title">
+    <form method="dialog">
+      <h2 id="renege-title">Who reneged?</h2>
+      <p>Corrected before the next trick was led? Cancel and carry on. Leave the exposed card face up and play it at the first legal opportunity.</p>
+      ${g.teams.map((team, i) => {
+        const [bid, defence] = renegePoints(m, i);
+        return `<label><input type="radio" name="offender" value="${i}" required>
+          <span><strong>${escapeHtml(team)} · ${i === m.contractTeam ? "Bidders" : "Defenders"}</strong>
+          <span>${bidder} <b>${signed(bid)}</b><br>${defender} <b>${signed(defence)}</b></span></span></label>`;
+      }).join("")}
+      <button type="button" class="primary" data-action="500-confirm">Confirm &amp; end hand</button>
+      <button type="button" class="secondary" data-action="500-cancel">Cancel</button>
+    </form>
+  </dialog>`;
+}
+
 function describe(m) {
   if (m.contractType === "misere") return "Misere";
   if (m.contractType === "openMisere") return "Open Misere";
@@ -127,8 +152,10 @@ export const fiveHundred = {
           <div class="actions">
             <button class="primary" data-action="submit" ${ready ? "" : "disabled"}>Submit Hand</button>
             <button class="secondary" data-action="500-edit">Edit Bid</button>
+            <button class="secondary" data-action="500-renege" aria-haspopup="dialog">Renege</button>
             ${controls}
           </div>
+          ${renegeDialog(g)}
         </section>`;
     }
     return `
@@ -138,16 +165,16 @@ export const fiveHundred = {
           <fieldset class="field">
             <legend>Contract</legend>
             <div class="segmented">
-              <button class="chip ${m.contractType === "normal" ? "active" : ""}" data-action="500-type" data-type="normal">Bid</button>
-              <button class="chip ${m.contractType === "misere" ? "active" : ""}" data-action="500-type" data-type="misere">Misere</button>
-              <button class="chip ${m.contractType === "openMisere" ? "active" : ""}" data-action="500-type" data-type="openMisere">Open Misere</button>
+              <button aria-pressed="${m.contractType === "normal"}" class="chip ${m.contractType === "normal" ? "active" : ""}" data-action="500-type" data-type="normal">Bid</button>
+              <button aria-pressed="${m.contractType === "misere"}" class="chip ${m.contractType === "misere" ? "active" : ""}" data-action="500-type" data-type="misere">Misere</button>
+              <button aria-pressed="${m.contractType === "openMisere"}" class="chip ${m.contractType === "openMisere" ? "active" : ""}" data-action="500-type" data-type="openMisere">Open Misere</button>
             </div>
           </fieldset>
           <fieldset class="field">
             <legend>Bidding team</legend>
             <div class="segmented">
-              <button class="chip ${m.contractTeam === 0 ? "active" : ""}" data-action="500-team" data-team="0">${escapeHtml(g.teams[0])}</button>
-              <button class="chip ${m.contractTeam === 1 ? "active" : ""}" data-action="500-team" data-team="1">${escapeHtml(g.teams[1])}</button>
+              <button aria-pressed="${m.contractTeam === 0}" class="chip ${m.contractTeam === 0 ? "active" : ""}" data-action="500-team" data-team="0">${escapeHtml(g.teams[0])}</button>
+              <button aria-pressed="${m.contractTeam === 1}" class="chip ${m.contractTeam === 1 ? "active" : ""}" data-action="500-team" data-team="1">${escapeHtml(g.teams[1])}</button>
             </div>
           </fieldset>
           <div class="grid two ${m.contractType === "normal" ? "" : "hidden"}">
@@ -160,7 +187,7 @@ export const fiveHundred = {
               <div class="suits">
                 ${SUITS.map((suit) => `
                   <button class="suit ${suit.red ? "red" : ""} ${suit.key === "NT" ? "nt" : ""} ${m.suit === suit.key ? "active" : ""}"
-                    data-action="500-suit" data-suit="${suit.key}" aria-label="${suit.name}">${suit.label}</button>
+                    data-action="500-suit" data-suit="${suit.key}" aria-label="${suit.name}" aria-pressed="${m.suit === suit.key}">${suit.label}︎</button>
                 `).join("")}
               </div>
             </fieldset>
@@ -214,6 +241,9 @@ export const fiveHundred = {
         <p>Players bid for 6 to 10 tricks in a suit or No Trump. At the same trick level, the order is spades, clubs, diamonds, hearts, then No Trump. Misere and Open Misere are contracts to take no tricks.</p>
         <h3>Play</h3>
         <p>The high bidder takes the kitty, discards back to ten cards, and leads. Players follow suit if able. Trump cards beat non-trumps, and the highest legal card wins the trick.</p>
+        <h3>Renege (Clubs NZ Rule 8)</h3>
+        <p>If someone fails to follow suit when able, they can correct it before the next trick is led. Leave the exposed card face up and play it at the first legal opportunity. No points change.</p>
+        <p>Otherwise the hand ends immediately. If the bidders reneged, deduct their bid and give the defenders 100. If the defenders reneged, award the bidders their bid and the defenders zero.</p>
         <h3>Scoring</h3>
         <p>If the bidding team makes the contract, it scores the table value. If it fails, it loses that value. The defending team scores 10 points per trick taken. A team wins when it successfully makes its own contract and finishes that hand with at least 500 points. Defensive tricks alone cannot win the game, even above 500. A team that reaches -500 loses immediately.</p>
       </section>
@@ -244,12 +274,15 @@ export const fiveHundred = {
     return null;
   },
 
-  submit(g) {
+  submit(g, offender = null) {
     const m = g.mode;
-    if (!m.locked || !validTricks(m.tricks) || this.winner(g)) return null;
-    const contractPoints = score(m.contractType, m.suit, Number(m.bid), Number(m.tricks));
-    const defendingTeam = m.contractTeam === 0 ? 1 : 0;
-    const defenderPoints = Math.max(0, 10 - Number(m.tricks)) * 10;
+    const penalty = offender === 0 || offender === 1;
+    if (!m.locked || this.winner(g)) return null;
+    if (!penalty && (offender !== null || !validTricks(m.tricks))) return null;
+    const defendingTeam = 1 - m.contractTeam;
+    const [contractPoints, defenderPoints] = penalty
+      ? renegePoints(m, offender)
+      : [score(m.contractType, m.suit, m.bid, m.tricks), (10 - m.tricks) * 10];
     const scores = g.scores.slice();
     scores[m.contractTeam] += contractPoints;
     scores[defendingTeam] += defenderPoints;
@@ -258,7 +291,7 @@ export const fiveHundred = {
       gameBefore: { scores: g.scores, dealer: g.dealer, mode: clone(m) },
       gameAfter: next,
       summary: `${describe(m)} by ${g.teams[m.contractTeam]}`,
-      detail: `${m.tricks} tricks won`,
+      detail: penalty ? `Renege by ${g.teams[offender]}` : `${m.tricks} tricks won`,
       deltas: [m.contractTeam === 0 ? contractPoints : defenderPoints, m.contractTeam === 1 ? contractPoints : defenderPoints],
       scoresBefore: g.scores,
       scoresAfter: scores,

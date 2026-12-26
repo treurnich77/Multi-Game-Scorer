@@ -1,5 +1,5 @@
 import { changeTeams, pairingChoices, rememberGroups, teamChoices, teamPicker } from "./team-memory.js?v=1";
-import { gameOrder, games } from "./games/index.js?v=25";
+import { gameOrder, games } from "./games/index.js?v=26";
 import { clone, escapeHtml, signed } from "./games/shared.js?v=12";
 
 const STORAGE_KEY = "multiGameScorer:v6";
@@ -123,7 +123,7 @@ function appHeader({ compact = false } = {}) {
             <h1>${compact ? "Scorer" : "Multi-Game Scorer"}</h1>
             <p>${compact ? "Game night, remembered." : "Automatic scoring, saved players, and match history."}</p>
           </div>
-          <button class="theme-toggle ${state.darkMode ? "active" : ""}" data-action="theme" aria-pressed="${state.darkMode}" aria-label="Toggle dark mode"><span></span></button>
+          <button class="theme-toggle ${state.darkMode ? "active" : ""}" data-action="theme" aria-pressed="${state.darkMode}" aria-label="Toggle dark mode"><span></span><b>${state.darkMode ? "Dark" : "Light"}</b></button>
         </div>
       </div>
       ${compact ? "" : `
@@ -667,8 +667,8 @@ function resetAll() {
   render();
 }
 
-function submitHand() {
-  const patch = activeGame().submit(gameState());
+function submitHand(renegeTeam) {
+  const patch = activeGame().submit(gameState(), renegeTeam);
   if (!patch) return;
   updateGame(patch, false);
   ensureCurrentMatchSaved();
@@ -841,6 +841,18 @@ app.addEventListener("click", (event) => {
 
   if (["home", "setup", "players", "matches", "data"].includes(state.screen)) return;
   if (action === "screen") return setState({ screen: button.dataset.screen });
+  if (action === "500-renege") {
+    const dialog = app.querySelector("#renege");
+    dialog.querySelector("form").reset();
+    dialog.showModal();
+    return;
+  }
+  if (action === "500-cancel") return button.closest("dialog").close();
+  if (action === "500-confirm") {
+    const form = button.form;
+    if (form.reportValidity()) submitHand(Number(form.elements.offender.value));
+    return;
+  }
   if (action === "submit") return submitHand();
   if (action === "undo") return undoHand();
   if (action === "redo") return redoHand();
