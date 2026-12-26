@@ -93,15 +93,7 @@ function gameLabel(state, match) {
 function applyPalette(polish = readPolish()) {
   document.documentElement.dataset.palette = polish.palette || "classic";
   const meta = document.querySelector('meta[name="theme-color"]');
-  const themeColours = {
-    classic: "#0f5132",
-    midnight: "#17243a",
-    casino: "#681c24",
-    clubhouse: "#31543f",
-    ice: "#2b5f7c",
-    contrast: "#111111"
-  };
-  if (meta) meta.content = themeColours[polish.palette] || themeColours.classic;
+  if (meta) meta.content = getComputedStyle(document.documentElement).getPropertyValue("--table").trim();
 }
 
 function applyFocus(polish = readPolish()) {

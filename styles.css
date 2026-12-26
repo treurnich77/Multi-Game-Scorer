@@ -33,23 +33,24 @@
   box-sizing: border-box;
 }
 
+/* The table sits behind the panels, independent of the accent palette. */
+:root { --table: #39bd7b; }
+[data-theme="dark"] { --table: #58b6b5; }
 body {
   margin: 0;
   min-width: 320px;
   color: var(--ink);
-  background:
-    radial-gradient(circle at 16% 8%, rgba(255, 255, 255, 0.16), transparent 22rem),
-    radial-gradient(circle at 84% 22%, rgba(215, 164, 73, 0.18), transparent 18rem),
-    linear-gradient(135deg, var(--felt), var(--felt-dark));
+  background: radial-gradient(ellipse at 50% 0%, #ffffff24, transparent 75%), var(--table);
 }
-
-[data-theme="dark"] body {
-  background:
-    radial-gradient(circle at 12% 10%, rgba(229, 182, 90, 0.24), transparent 18rem),
-    radial-gradient(circle at 86% 18%, rgba(119, 54, 92, 0.34), transparent 20rem),
-    radial-gradient(circle at 50% 92%, rgba(20, 133, 104, 0.28), transparent 24rem),
-    linear-gradient(135deg, #111a2c, #07130f 54%, #160d1a);
+.shell .hero, .shell .title-block p,
+.shell .hub-top, .shell .hub-top :is(p,.eyebrow) {
+  color: #062b25;
 }
+.shell :is(.game-toolbar,.game-tools-panel,.managed-dealer-panel) {
+  background: #092c31d9;
+  box-shadow: 0 4px 10px #00262326;
+}
+html .palette-classic i:first-child { background: var(--table); }
 
 button,
 input,
@@ -1287,7 +1288,6 @@ html[data-theme="dark"] {
   --ink: #f8fafc;
   --muted: #c0cddd;
 }
-[data-theme="dark"] body { background: #070c14; }
 [data-theme="dark"] :is(.panel,.score-card) { background: var(--panel); }
 [data-theme="dark"] :is(.chip,.secondary,.field select) { background: var(--panel-2); }
 .theme-toggle {
